@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auth Generator</title>
+  <style>
+    body {
+      background-color: #0f111a;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #1a1d2e;
+      padding: 24px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    h2 { text-align: center; margin-bottom: 20px; font-size: 20px; }
+    label { font-size: 13px; color: #a0aec0; margin-bottom: 6px; display: block; }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 16px;
+      border-radius: 8px;
+      border: 1px solid #2d3748;
+      background: #0f111a;
+      color: #fff;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #6366f1;
+      border: none;
+      border-radius: 8px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+    button:hover { background: #4f46e5; }
+    hr { border: 0; border-top: 1px solid #2d3748; margin-bottom: 20px; }
+    .status { font-size: 12px; word-break: break-all; color: #4ade80; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>Auth Injector Panel</h2>
+
+    <!-- Step 1: Input Email -->
+    <label>1. Masukkan Email Akun</label>
+    <input type="email" id="emailInput" placeholder="contoh@gmail.com">
+    <button onclick="sendLink()">Kirim Magic Link</button>
+
+    <hr>
+
+    <!-- Step 2: Verifikasi URL Link -->
+    <label>2. Tempel URL dari Email</label>
+    <input type="text" id="urlInput" placeholder="https://botna-9e89a.firebaseapp.com/__/auth/links?...">
+    <button onclick="verifyLink()" style="background: #10b981;">Verifikasi & Ambil Sesi</button>
+
+    <div id="statusLog" class="status"></div>
+  </div>
+
+  <!-- Firebase Modular Scripts -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_Yd988Kg1_Tp1PC8iW7-PGb0SMv-ysOc",
+      authDomain: "botna-9e89a.firebaseapp.com",
+      projectId: "botna-9e89a",
+      storageBucket: "botna-9e89a.firebasestorage.app",
+      messagingSenderId: "766916004949",
+      appId: "1:766916004949:web:63e794673820941fa498dc",
+      measurementId: "G-P0M8753QPT"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // 1. Fungsi Kirim Link
+    window.sendLink = async function() {
+      const email = document.getElementById("emailInput").value.trim();
+      const status = document.getElementById("statusLog");
+
+      if (!email) {
+        alert("Masukkan email terlebih dahulu!");
+        return;
+      }
+
+      const actionCodeSettings = {
+        url: window.location.href, // Redirect kembali ke URL web ini
+        handleCodeInApp: true,
+      };
+
+      try {
+        await sendSignInLinkToEmail(auth, email, actionCodeSettings);
+        window.localStorage.setItem('emailForSignIn', email);
+        status.style.color = "#4ade80";
+        status.innerText = "Sukses: Magic link terkirim ke email (cek inbox/spam)!";
+      } catch (err) {
+        status.style.color = "#f87171";
+        status.innerText = "Error: " + err.message;
+      }
+    };
+
+    // 2. Fungsi Verifikasi Magic Link URL
+    window.verifyLink = async function() {
+      const inputUrl = document.getElementById("urlInput").value.trim();
+      let email = document.getElementById("emailInput").value.trim() || window.localStorage.getItem('emailForSignIn');
+      const status = document.getElementById("statusLog");
+
+      if (!inputUrl) {
+        alert("Tempel URL dari email terlebih dahulu!");
+        return;
+      }
+
+      if (!email) {
+        email = window.prompt("Konfirmasi email yang didaftarkan:");
+      }
+
+      try {
+        if (isSignInWithEmailLink(auth, inputUrl)) {
+          const result = await signInWithEmailLink(auth, email, inputUrl);
+          const idToken = await result.user.getIdToken();
+          
+          window.localStorage.removeItem('emailForSignIn');
+          status.style.color = "#4ade80";
+          status.innerText = "Login Berhasil!\nUID: " + result.user.uid + "\nToken: " + idToken.substring(0, 25) + "...";
+        } else {
+          status.style.color = "#f87171";
+          status.innerText = "Error: URL verifikasi tidak valid.";
+        }
+      } catch (err) {
+        status.style.color = "#f87171";
+        status.innerText = "Gagal memverifikasi: " + err.message;
+      }
+    };
+  </script>
+</body>
+</html>
